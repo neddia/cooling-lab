@@ -1,0 +1,248 @@
+# Questions for measuring the search over past incidents (score.py).
+#
+# Written by a language model (Claude Sonnet 5.6) that was given only the list of
+# problems, never the incidents, so the wording is not borrowed from them.
+# The key is what is really wrong: cause/kind of equipment. "none" is about
+# things the record doesn't hold. `practice` was used to choose the method,
+# `score` only for the published result.
+
+practice:
+  fan_fail/CRAH:
+    - "zone A getting warm and CRAH-1 sounds really quiet, no air coming off the floor tiles"
+    - "not much air coming out of the floor tiles in zone A, feels really still"
+    - "CRAH-2 is weirdly quiet and zone B getting warm"
+    - "crah1 fan says 70% but speed readback is way under that??"
+    - "Hot aisle temps creeping up on one side and I can barely feel any breeze by the air handler."
+  valve_stuck/CRAH:
+    - "CRAH-1 valve shows 100% open but supply air isnt getting any colder"
+    - "CRAH-1 valve shows 80% open but supply air hasnt budged in an hour"
+    - "changed the cooling command on crah 2 and nothing happens to the air temp"
+    - "screen says chilled water valve moved, pipe feels the same, air still warm"
+    - "zone B supply temp stuck high no matter what the controller asks for"
+  filter_clog/CRAH:
+    - "CRAH-1 fan working harder than usual but less air coming out"
+    - "pressure drop across CRAH-1 keeps going up, over 250 Pa now"
+    - "fan working harder than usual but less air in cold aisle A"
+    - "crah2 sounds like its straining, whistling a bit, airflow weak"
+    - "Over the last few weeks the fan speed on the air handler has crept up just to keep the same temps."
+  coil_fouled/CRAH:
+    - "CRAH-1 valve is wide open most of the time now, didn't used to need that"
+    - "CRAH-1 valve nearly wide open just to hold the setpoint it used to hold easily"
+    - "water coming back from crah 2 hardly any warmer than going in"
+    - "air handler cant get the air as cold as it did last month even with plenty of chilled water"
+    - "zone a cooling weak, valve at 95%, fan fine, water temp fine"
+  sensor_drift/CRAH:
+    - "CRAH-1 says supply air is 18 but the cold aisle in A feels warmer than it used to"
+    - "CRAH-1 says supply is 17 but the cold aisle feels warmer every week"
+    - "supply air reading looks great yet zone B racks slowly getting hotter"
+    - "handheld thermometer at the crah outlet reads 2 degrees higher than the screen"
+    - "cooling valve has been closing bit by bit over days, supply temp on screen never changes much but room is warmer"
+  sensor_frozen/CRAH:
+    - "CRAH-1 supply temp has said 18.4 all night, not even a flicker"
+    - "CRAH-2 supply temp been exactly 18.0 all night"
+    - "supply air graph on crah1 is a perfectly flat line"
+    - "the air handler outlet temp doesnt move at all even when the valve swings around"
+    - "number for supply air stuck, not even a flicker since 2am"
+  sensor_frozen/HALL:
+    - "one of the cold aisle A temps hasn't changed in hours while the others wiggle"
+    - "one cold aisle temp in zone A hasnt changed in 6 hours"
+    - "flat line on a single aisle probe while the others wiggle"
+    - "cold aisle B reading stuck at 22.4??"
+    - "One of the room sensors shows the identical value no matter what, even after we opened the door and the others moved."
+  hot_air_leak/HALL:
+    - "hot spot at the end of cold aisle A but CRAH-1 supply is normal"
+    - "some racks in cold aisle A breathing warm air but CRAH supply is normal"
+    - "feels hot at the top of the rack at the end of the row, cold at the bottom"
+    - "zone B cold aisle 4 degrees above what the air handler is putting out"
+    - "warm draft in the cold aisle, where's that coming from"
+  pump_wear/CHWP:
+    - "pump at 80% but flow is way lower than it was last month"
+    - "pump at 80% but flow is lower than it used to be at 80"
+    - "chilled water flow slowly dropping over weeks, speed unchanged"
+    - "pump running fast and both crahs valves wide open, not enough water"
+    - "CHWP sounds rough and we're getting less litres per second than normal"
+  chiller_fault/CH:
+    - "chiller alarm, tripped again"
+    - "chiller alarm, its stopped"
+    - "chilled water supply went from 7 to 14 degrees in twenty minutes"
+    - "chiller keeps shutting off and restarting tonight"
+    - "Water temp leaving the chiller won't come down to setpoint and both zones are warming up."
+  power_meter_wrong/METERS:
+    - "IT power reads 0 kW but all the servers are clearly on"
+    - "IT power shows 0 kW but all the servers are blinking away"
+    - "total power reading jumped 40% and nothing else changed"
+    - "meter numbers dont add up, parts are bigger than the total"
+    - "PUE on screen is under 1, that cant be right"
+  device_offline/CRAH:
+    - "CRAH-1 greyed out on screen but I can hear it running"
+    - "CRAH-1 values all greyed out but I can hear it running"
+    - "lost comms to crah 2"
+    - "air handler screen shows no data since midnight, unit itself seems fine"
+    - "cant send commands to CRAH-2, timeout, fan still spinning"
+  device_offline/HALL:
+    - "all the aisle temperatures went blank at once"
+    - "all aisle temps gone blank"
+    - "no readings from any room temperature sensor, both zones"
+    - "hall temps show --- since 1am"
+    - "The temperature map of the server room has stopped updating completely, although the air handlers still report."
+  device_offline/METERS:
+    - "power graphs all stopped"
+    - "power dashboard empty"
+    - "no kW readings at all since 3"
+    - "all the energy meters showing comm error"
+    - "PUE stopped calculating because power data is missing, everything else updating"
+  device_offline/CH:
+    - "chiller showing offline but water is still cold"
+    - "chiller shows disconnected but its humming outside"
+    - "no data from chiller, water still cold"
+    - "CH status unknown??"
+    - "I can't see anything from the chiller on the screen, but the compressors are audibly running and temps are fine."
+  controls_unstable/CRAH:
+    - "CRAH-1 fan keeps speeding up and slowing down every minute"
+    - "CRAH-1 valve going open shut open shut every couple minutes"
+    - "supply temp on crah2 looks like a sawtooth"
+    - "fan keeps revving up and down, sounds like breathing"
+    - "air temp bouncing between 16 and 22 and never settles"
+  operator_override/CRAH:
+    - "CRAH-1 fan sat at 100% even though its freezing in zone A"
+    - "CRAH-2 fan sitting at 100% even though its cold in there"
+    - "valve on crah1 not reacting to temperature at all, stays at 40"
+    - "air handler ignoring the setpoint since the day shift left"
+    - "little hand icon next to CRAH-1 fan, speed never changes"
+  operator_override/CHWP:
+    - "pump stuck at 100% all night"
+    - "pump stuck at 100% all night even with low load"
+    - "pump speed doesnt follow demand anymore, flat at 45%"
+    - "crah valves wide open but pump wont speed up"
+    - "CHWP shows MAN on the screen"
+  high_load_or_weather/CH:
+    - "chiller running flat out since midday, its 36 outside"
+    - "chiller running flat out, its 38 outside"
+    - "heatwave today, chiller power way higher than usual but water temp holding"
+    - "compressor loud and at 95% all afternoon"
+    - "Chiller is working much harder than last week though nothing inside has changed."
+  high_load_or_weather/HALL:
+    - "server power jumped 30% in ten minutes and both hot aisles are heating up"
+    - "both hot aisles shot up 5 degrees in ten minutes, power up too"
+    - "server fans suddenly screaming in zone A"
+    - "IT load jumped from 200 to 310 kW, is this ok"
+    - "everything got warm really fast, cooling is ramping up and keeping up so far"
+  none:
+    - "water on the floor near the back wall of zone B"
+    - "fire panel beeping, says zone fault"
+    - "generator failed its weekly test start"
+    - "UPS showing replace battery"
+    - "humidity at 72% in the hall"
+    - "badge reader on the main door not letting me in"
+    - "water on the floor near the back door"
+    - "fire panel beeping, shows fault zone 3"
+    - "generator didnt start on the weekly test"
+    - "UPS says replace battery"
+    - "humidity reading 72% in the server room"
+    - "badge reader on main door flashing red"
+    - "smell of burning plastic near the office printer"
+    - "network switch in rack 14 has amber lights"
+    - "cant ssh into the backup server"
+    - "loud buzzing from the lighting in the corridor"
+    - "diesel tank level low warning"
+    - "door to the comms room wont close properly"
+    - "CCTV camera 2 is black"
+    - "gas suppression cylinder pressure looks low"
+    - "a server is beeping and showing a disk failure"
+    - "someone propped the loading bay door open and theres a pigeon inside"
+    - "emergency light stayed on after power test"
+    - "internet link to site keeps dropping"
+score:
+  fan_fail/CRAH:
+    - "crah2 airflow weak??"
+    - "Screen says CRAH-2 fan at 75% but it feels like barely anything is blowing and B cold aisle is creeping up"
+    - "burning rubber smell by crah-1 then temps in A started climbing"
+  valve_stuck/CRAH:
+    - "changed the cooling output on crah 2 and nothing happens to the temperature at all"
+    - "Zone B is overcooled, 17 degrees, even though the screen says CRAH-2 has backed the water right off."
+    - "crah1 temp wont budge whatever the valve % says"
+  filter_clog/CRAH:
+    - "whistling noise from the intake side of crah2, airflow feels low"
+    - "Fan speed on CRAH-2 has crept up to 90% over the last few weeks and zone B still isn't as cool as before."
+    - "high pressure drop alarm crah-1??"
+  coil_fouled/CRAH:
+    - "crah 2 not cooling as well as crah 1 even with same water and same fan"
+    - "Water going through CRAH-2 comes back barely warmer than it went in and the supply air is a couple degrees high."
+    - "crah1 slowly getting worse at cooling over months, air flow seems fine"
+  sensor_drift/CRAH:
+    - "zone B slowly getting warmer all week but crah2 reckons its bang on setpoint"
+    - "Supply reading on CRAH-2 is lower than the cold aisle sensors by 3 degrees, gap keeps growing."
+    - "my handheld thermometer disagrees with crah-1 supply temp"
+  sensor_frozen/CRAH:
+    - "flat line on crah2 supply air graph"
+    - "I changed the fan and valve on CRAH-2 and the supply air number didn't move by a single decimal."
+    - "supply temp stuck??"
+  sensor_frozen/HALL:
+    - "cold aisle B sensor reads exactly 22.0 forever"
+    - "There's a perfectly straight line on one aisle sensor graph even though the room clearly got warmer."
+    - "rack aisle probe stuck on same number"
+  hot_air_leak/HALL:
+    - "i can feel warm air blowing into the B cold aisle near the racks"
+    - "Top of the racks in zone A are running 5 degrees hotter than the bottom, cooling units look fine."
+    - "one corner of cold aisle b warm, rest ok"
+  pump_wear/CHWP:
+    - "chw flow low??"
+    - "The chilled water pump is running at its usual speed yet both air handlers have their valves opening further than normal."
+    - "pump sounds rattly and water flow has been sliding down"
+  chiller_fault/CH:
+    - "chilled water supply up to 14 degrees and rising, both zones getting warm"
+    - "The chiller keeps shutting off and restarting every twenty minutes or so."
+    - "water temp wont come down to setpoint even though its cool outside"
+  power_meter_wrong/METERS:
+    - "total power jumped by half and nothing in the room changed"
+    - "The zone A meter plus zone B meter don't add up to the main one."
+    - "PUE showing 0.8, that cant be right"
+  device_offline/CRAH:
+    - "lost comms crah2"
+    - "All the CRAH-2 values stopped updating and commands don't go through, but the unit is still blowing air."
+    - "crah 1 showing no data, temps in room normal"
+  device_offline/HALL:
+    - "no readings from hall sensors"
+    - "Every cold and hot aisle temperature says stale since about 2am, but the air handlers are still reporting."
+    - "room temp tiles showing --- for both zones"
+  device_offline/METERS:
+    - "kW readings gone, everything else fine"
+    - "None of the power meters have updated for 40 minutes."
+    - "energy page blank?? servers still running"
+  device_offline/CH:
+    - "no data from chiller"
+    - "I can hear the chiller compressor running outside but the screen has lost all its readings."
+    - "chiller comms alarm, temps all normal"
+  controls_unstable/CRAH:
+    - "crah2 valve going 20 to 90 to 20 nonstop"
+    - "The supply air temperature on CRAH-1 is zigzagging up and down like a saw and won't settle."
+    - "i can hear crah 2 revving on and off"
+  operator_override/CRAH:
+    - "crah2 not reacting to temps, valve same % since day shift"
+    - "The room in B is warming up but CRAH-2 won't ramp up its fan at all, stays at 40 exactly."
+    - "little hand icon next to crah-1 valve?"
+  operator_override/CHWP:
+    - "chw pump speed not changing when the valves open or close"
+    - "Pump is sitting at exactly 45% and both CRAHs are maxed out on valve and still warm."
+    - "pump says MAN on the screen"
+  high_load_or_weather/CH:
+    - "compressor really loud, hot day"
+    - "Chiller power is much higher than usual but water temperature is only slightly above setpoint during this heatwave."
+    - "chiller at 95% capacity, no alarms, baking outside"
+  high_load_or_weather/HALL:
+    - "IT load spike, fans all ramping"
+    - "Zone A hot aisle suddenly much hotter and the server fans are screaming, cooling units seem to be responding normally."
+    - "everything working harder all of a sudden, big batch job maybe?"
+  none:
+    - "server room door alarm wont clear"
+    - "loud buzzing from the PDU cabinet"
+    - "rack 14 servers unreachable"
+    - "network switch has amber lights flashing"
+    - "smell of diesel near the loading bay"
+    - "one of the lights in cold aisle A is flickering"
+    - "CCTV camera 3 is black"
+    - "backup job failed overnight on the storage array"
+    - "VESDA smoke detector pre-alarm"
+    - "UPS switched to bypass after a mains blip"
+    - "disk failure light on a server in rack 7"
+    - "roof hatch left open and theres a pigeon inside"

@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+web/dist/
+captures/
+.claude/
+*.jsonl
+!docs/scores/*.jsonl

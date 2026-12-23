@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Physics, control, alarm and data format tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env
+      - run: docker compose build simulator
+      - run: docker compose run --rm --no-deps simulator pytest -q -p no:cacheprovider
+
+  live:
+    name: Fresh start, then stop each service and check its values go stale
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start it the way the README says
+        run: cp .env.example .env && docker compose up -d --build
+      - name: Wait for good readings through the whole chain
+        run: |
+          for i in $(seq 60); do
+            curl -fs http://127.0.0.1:8080/api/snapshot |
+              python3 -c "import json,sys; p=json.loads(sys.stdin.read() or '{\"points\": {}}')['points']; bad=[k for k,v in p.items() if v['quality']!='good']; print(len(p), 'points, not good:', bad); sys.exit(bool(bad) or not p)" && exit 0
+            sleep 3
+          done
+          exit 1
+      - run: python3 tools/stale_test.py
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 40

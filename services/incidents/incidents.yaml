@@ -1,0 +1,407 @@
+# The record of past incidents. EVERY ONE IS MADE UP for this lab: the dates, the
+# readings, the notes and the repairs. No real site, person or repair is in here.
+#
+# where  : equipment id, or for a faulty sensor the point itself
+# cause  : one of the causes in services/troubleshooter/agent.py
+# alarms : rule ids from contracts/alarms.yaml that had come. Empty means none had.
+# saw    : what the screen showed at the time
+# notes  : what the technician found
+# fix    : what was done, and whether it held
+
+incidents:
+  # --- CRAH fans
+  - id: INC-001
+    when: 2025-02-11
+    where: CRAH-1
+    cause: fan_fail
+    title: CRAH-1 fan drive tripped on overheating
+    alarms: [CRAH-1.FAN_FAIL, CTRL.FAILOVER, CRAH-1.FAN_MISMATCH]
+    saw: Fan speed fell to 0% with the command at 58%. CRAH-2 sped up to 96% and carried both zones. Zone A peaked at 77 °F.
+    notes: Drive keypad showed a heatsink over-temperature trip. The drive's own little cooling fan had seized and the cabinet vents were furry with dust. Motor turned freely by hand and megged fine.
+    fix: Swapped the drive cooling fan, vacuumed the cabinet, reset the trip. Ran 24 h at full speed without a repeat.
+  - id: INC-002
+    when: 2025-07-03
+    where: CRAH-2
+    cause: fan_fail
+    title: CRAH-2 blower belt slipping
+    alarms: [CRAH-2.FAN_MISMATCH]
+    saw: Speed feedback sat about 25% below what the controller asked for. Zone B cold aisle crept up to 75 °F. Fan power was low for the command.
+    notes: Heard squealing at the unit. Belt glazed and loose, black dust in the housing. The motor was at speed but the blower wheel was not.
+    fix: New matched belt set, tensioned and aligned with a laser. Rechecked the tension after a week.
+  - id: INC-003
+    when: 2026-01-19
+    where: CRAH-1
+    cause: fan_fail
+    title: CRAH-1 fan running at half speed after a drive limit was left in
+    alarms: [CRAH-1.FAN_MISMATCH]
+    saw: Feedback never went past 50% although the command climbed to 100%. Zone A at 76 °F and rising slowly.
+    notes: Maximum frequency in the drive was still set to 30 Hz from bearing work the day before. Nothing mechanical wrong.
+    fix: Put the limit back to 60 Hz. Added the drive settings to the return-to-service checklist.
+
+  # --- CRAH water valves
+  - id: INC-004
+    when: 2025-03-22
+    where: CRAH-2
+    cause: valve_stuck
+    title: CRAH-2 chilled water valve stem sheared
+    alarms: [CRAH-2.SAT_OFF_SETPOINT, HALL.B_CAT_HI]
+    saw: Supply air 77 °F against a 65 °F setpoint. Valve command and feedback both at 100%. Total water flow was well under what two open valves should pass.
+    notes: Actuator was turning and reporting full travel, but the coupling to the stem had sheared, so the plug sat about a third open. Pipe after the valve was barely cool to the touch.
+    fix: Replaced the coupling and stroked the valve end to end while watching the flow. Supply air back on setpoint in 10 minutes.
+  - id: INC-005
+    when: 2025-09-14
+    where: CRAH-1
+    cause: valve_stuck
+    title: CRAH-1 valve seized with scale
+    alarms: [CRAH-1.SAT_OFF_SETPOINT]
+    saw: Supply air drifted up to 71 °F overnight while the controller drove the valve from 40% to 85%. No other unit affected.
+    notes: Plug would not move past the point it had been sitting at for months. Scale on the seat. Position signal comes from the motor side, so it looked healthy on the screen.
+    fix: Isolated, pulled and descaled the valve, fitted a new packing. Added a monthly full stroke so it can't settle in one place.
+  - id: INC-006
+    when: 2026-05-08
+    where: CRAH-1
+    cause: valve_stuck
+    title: Debris wedged in the CRAH-1 control valve after pipe work
+    alarms: [CRAH-1.SAT_OFF_SETPOINT, HALL.A_CAT_HI, HALL.A_CAT_HIHI]
+    saw: CRAH-1 stopped cooling. It blew 88 °F air at the cold aisle with the valve shown wide open, and pump flow dropped by half.
+    notes: Weld slag and a strip of PTFE tape jammed under the plug, nearly closed. Return and supply air were almost the same temperature.
+    fix: Flushed the branch, cleaned the valve body and the strainer upstream. Shifted load to CRAH-2 while it was apart.
+
+  # --- CRAH filters
+  - id: INC-007
+    when: 2025-04-30
+    where: CRAH-2
+    cause: filter_clog
+    title: CRAH-2 filters loaded with drywall dust
+    alarms: [CRAH-2.FILTER_DIRTY]
+    saw: Pressure drop 0.86 inH2O at 80% fan speed. The fan had been creeping up for ten days to hold the same cold aisle temperature.
+    notes: Contractors were cutting board in the next room with the door propped open. Media was white and bowed inward.
+    fix: Changed all eight filters and fitted pre-filters until the building work ended.
+  - id: INC-008
+    when: 2025-11-06
+    where: CRAH-1
+    cause: filter_clog
+    title: CRAH-1 filters overdue, no alarm at low fan speed
+    alarms: []
+    saw: Pressure drop only 0.21 inH2O, but at 40% fan speed a clean set gives about 0.08. The fan ran several percent faster than its twin for the same load.
+    notes: Set was four months past its date. Dark grey, soft lint matted over the whole face. The fixed limit never trips when the blower turns slowly.
+    fix: New filters. Pressure drop back to 0.08 and the speed came down.
+  - id: INC-009
+    when: 2026-06-17
+    where: CRAH-1
+    cause: filter_clog
+    title: CRAH-1 filters blocked by cottonwood fluff
+    alarms: [CRAH-1.FILTER_DIRTY]
+    saw: Pressure drop climbed from 0.4 to 0.9 inH2O in under a week. Fan at 97%, zone A barely holding 73 °F.
+    notes: Dock door had been left open during seed season and the return grille was carpeted with fluff.
+    fix: Replaced the set and vacuumed the grille. Door closer repaired.
+
+  # --- CRAH coils
+  - id: INC-010
+    when: 2025-06-25
+    where: CRAH-2
+    cause: coil_fouled
+    title: CRAH-2 coil face matted with dirt
+    alarms: []
+    saw: Valve sat at 90% where 60% used to do. Supply air held 65 °F. Water came back only 9 °F warmer. Filter pressure drop normal.
+    notes: A filter had been fitted with a gap at one edge and dirt went round it for months. Fins on that side packed solid.
+    fix: Foamed and rinsed the coil, combed the fins, sealed the filter frame. Valve back to 62%.
+  - id: INC-011
+    when: 2026-03-04
+    where: CRAH-1
+    cause: coil_fouled
+    title: Slime inside the CRAH-1 coil tubes
+    alarms: [CRAH-1.SAT_OFF_SETPOINT]
+    saw: Unit could not get below 71 °F with full water flow confirmed by a clamp-on meter. Pump and valve both did their job.
+    notes: Biofilm on the water side. Inhibitor level had been left to fall since autumn. The outside of the fins was spotless.
+    fix: Chemical clean and flush, then restored the water treatment. Approach temperature halved.
+
+  # --- Supply air sensors that read wrong
+  - id: INC-012
+    when: 2025-05-16
+    where: CRAH-1.SAT
+    cause: sensor_drift
+    title: CRAH-1 supply air sensor reading 5 °F cold
+    alarms: []
+    saw: Supply air displayed a perfect 65 °F, yet zone A was warmer than usual and its fan kept speeding up. The valve sat further closed than its twin at the same load.
+    notes: Handheld probe in the duct said 70 °F. Moisture had got into the sensor head, so it told the loop it was colder than the truth and the loop throttled the water.
+    fix: Replaced the sensor and sealed the entry. Compared with the handheld at three temperatures.
+  - id: INC-013
+    when: 2025-12-02
+    where: CRAH-2.SAT
+    cause: sensor_drift
+    title: CRAH-2 discharge probe out of calibration by 3 °F
+    alarms: []
+    saw: Nothing looked wrong on the trend of the probe itself. Fan power on CRAH-2 up by a third over two weeks with no change in IT load.
+    notes: Found on the yearly check. Offset had grown a little each week. Because the control loop holds whatever the probe says on setpoint, the error hides there and shows up in the fan.
+    fix: Recalibrated, marked it for replacement, and shortened the check to every six months.
+  - id: INC-014
+    when: 2026-07-21
+    where: CRAH-1.SAT
+    cause: sensor_drift
+    title: CRAH-1 supply thermistor lead corroded
+    alarms: []
+    saw: Cold aisle A at 74 °F with the discharge supposedly on target. Fan at 90% on a mild day.
+    notes: Green corrosion at the terminal added resistance, which this input takes for a lower temperature. Wiggling the wire moved the reading by 4 °F.
+    fix: Cut back and re-terminated the lead with a sealed crimp.
+
+  # --- Sensors that froze
+  - id: INC-015
+    when: 2025-08-09
+    where: CRAH-2.SAT
+    cause: sensor_frozen
+    title: CRAH-2 supply air reading locked at 62.4 °F
+    alarms: [CRAH-2.SAT_FROZEN, HALL.B_CAT_HI]
+    saw: Flat line to the decimal for 40 minutes. The loop thought it was overcooling and shut the valve, so zone B heated up.
+    notes: The input module had hung and kept serving its last sample. A meter on the terminals showed the element itself still alive.
+    fix: Power cycled the module, updated its firmware. Put the valve in hand at 60% while that was done.
+  - id: INC-016
+    when: 2026-02-27
+    where: CRAH-1.SAT
+    cause: sensor_frozen
+    title: CRAH-1 supply air value stopped moving after a network upgrade
+    alarms: [CRAH-1.SAT_FROZEN]
+    saw: Exactly 66.1 °F through a load change that moved everything around it.
+    notes: A gateway was replaying a cached number and flagged it as good. All other values from the unit were live.
+    fix: Cleared the cache and turned off caching for that object.
+  - id: INC-017
+    when: 2025-10-12
+    where: HALL.B_CAT
+    cause: sensor_frozen
+    title: Zone B cold aisle sensor repeating one number
+    alarms: [HALL.B_CAT_FROZEN]
+    saw: Cold aisle B steady at 69.8 °F while its hot aisle kept rising. CRAH-2 fan slowed right down because it believed the aisle was cool.
+    notes: Handheld read 78 °F at the racks. Transmitter had crashed, its display was stuck too.
+    fix: Replaced the transmitter. Fan caught up within five minutes.
+  - id: INC-018
+    when: 2026-08-15
+    where: HALL.A_CAT
+    cause: sensor_frozen
+    title: Zone A aisle temperature stuck after a lightning storm
+    alarms: [HALL.A_CAT_FROZEN]
+    saw: Not a tenth of a degree of movement since 03:12. Fans held still as well.
+    notes: Surge had latched up the converter board. The rest of the hall's readings carried on as normal.
+    fix: New board and a surge protector on the loop.
+
+  # --- Air getting round the racks
+  - id: INC-019
+    when: 2025-03-05
+    where: HALL.A
+    cause: hot_air_leak
+    title: Blanking panels missing after servers were removed from zone A
+    alarms: []
+    saw: CRAH-1 fan 20% faster than the day before at the same IT load. Hot aisle A a few degrees cooler than usual. Supply air normal.
+    notes: Six servers had been pulled from rack A07 and the open slots let exhaust roll straight through to the front. Top of that rack was 84 °F at the inlet.
+    fix: Fitted blanking panels. Fan back to its old speed inside half an hour.
+  - id: INC-020
+    when: 2025-08-28
+    where: HALL.B
+    cause: hot_air_leak
+    title: Zone B containment door left open
+    alarms: []
+    saw: Zone B cold aisle warmer at one end only. Return air to CRAH-2 dropped 3 °F and its fan sped up.
+    notes: The end-of-aisle door was wedged with a cable reel. Supply and exhaust were mixing over the threshold.
+    fix: Removed the reel and fitted a self-closing hinge.
+  - id: INC-021
+    when: 2026-04-11
+    where: HALL.B
+    cause: hot_air_leak
+    title: Ceiling tiles out above zone B
+    alarms: []
+    saw: Both CRAH fans up, chiller load the same, hot aisle B cooler than its load should make it.
+    notes: Cable crew had lifted four tiles, so exhaust spilled over the top of the containment and was sucked back in by the servers. Smoke pencil showed it clearly.
+    fix: Tiles back in place. Added a walk-round after any cabling job.
+  - id: INC-022
+    when: 2026-09-02
+    where: HALL.A
+    cause: hot_air_leak
+    title: Brush strips torn from the zone A floor cut-outs
+    alarms: [HALL.A_CAT_HI]
+    saw: Zone A reached 81 °F in the afternoon although CRAH-1 blew 65 °F air at full fan speed.
+    notes: Cable holes behind three racks stood open. Cold air was lost there before it reached the fronts, and the servers made up the shortfall with their own exhaust.
+    fix: New brush grommets on every cut-out in the row.
+
+  # --- Pump
+  - id: INC-023
+    when: 2025-06-02
+    where: CHWP-1
+    cause: pump_wear
+    title: Pump impeller worn down
+    alarms: [CHWP-1.FLOW_LO]
+    saw: 38 GPM less than the commissioning curve at the same speed. Pump had been running at 100% for a month where 80% was enough last year. Both CRAH valves further open than usual.
+    notes: Vanes eroded and pitted, wear ring clearance three times the limit. Motor current was below nameplate because it was moving less water.
+    fix: New impeller and wear rings. Flow back on the curve.
+  - id: INC-024
+    when: 2026-01-08
+    where: CHWP-1
+    cause: pump_wear
+    title: Pump losing flow through a plugged suction strainer
+    alarms: [CHWP-1.FLOW_LO, CRAH-1.SAT_OFF_SETPOINT]
+    saw: Flow sank from 160 to 95 GPM over three weeks with the speed unchanged. Supply air on both units began to wander off setpoint.
+    notes: Rattling like gravel at the pump. Suction gauge in vacuum. Strainer basket full of rust flakes and gasket bits.
+    fix: Cleaned the basket and bled the air out. Put a differential gauge across it.
+  - id: INC-025
+    when: 2026-08-30
+    where: CHWP-1
+    cause: pump_wear
+    title: Pump coupling insert chewed up
+    alarms: []
+    saw: Speed feedback normal, water flow about a quarter short, pump power down with it.
+    notes: Motor shaft was turning faster than the pump shaft. Rubber crumbs under the guard.
+    fix: Replaced the coupling insert and realigned the shafts.
+
+  # --- Chiller
+  - id: INC-026
+    when: 2025-07-19
+    where: CH-1
+    cause: chiller_fault
+    title: Chiller tripped on high head pressure in a heat wave
+    alarms: [CH-1.FAIL, CH-1.CHWS_OFF_SETPOINT, HALL.A_CAT_HI, HALL.B_CAT_HI]
+    saw: Chiller stopped at 15:40 with 99 °F outdoors. Leaving water climbed from 55 to 72 °F in 12 minutes and both zones followed.
+    notes: Condenser fins blanketed with leaves and grime. One of its fans was also turning backward.
+    fix: Washed the condenser, swapped two phases on the fan, reset the safety. Restarted at part load.
+  - id: INC-027
+    when: 2025-10-29
+    where: CH-1
+    cause: chiller_fault
+    title: Chiller low on refrigerant
+    alarms: [CH-1.CHWS_OFF_SETPOINT]
+    saw: Leaving water stuck at 60 °F against a setpoint of 55. Compressor never unloaded. Chiller power high for the cooling it made.
+    notes: Bubbles in the sight glass, oily stain at a flare joint. About 20% of the charge was gone.
+    fix: Repaired the joint, pulled a vacuum, weighed in a full charge.
+  - id: INC-028
+    when: 2026-03-30
+    where: CH-1
+    cause: chiller_fault
+    title: Chiller short cycling and dropping out
+    alarms: [CH-1.FAIL]
+    saw: It started, ran for about four minutes and stopped, over and over. Water temperature sawtoothed between 52 and 63 °F.
+    notes: Loose wire on the oil pressure switch opened the safety chain whenever the compressor vibrated.
+    fix: Re-terminated the wire and checked every terminal in the panel.
+
+  # --- Power meters
+  - id: INC-029
+    when: 2025-04-08
+    where: METERS
+    cause: power_meter_wrong
+    title: Current transformer fitted backward on the pump feed
+    alarms: []
+    saw: Pump power showed a third of what the motor nameplate and speed suggest. Flow, speed and temperatures were all fine. The efficiency figure looked too good.
+    notes: One phase was subtracting from the other two after the panel upgrade.
+    fix: Turned the transformer round. Reading matched a clamp meter within 2%.
+  - id: INC-030
+    when: 2026-05-27
+    where: METERS
+    cause: power_meter_wrong
+    title: Zone B IT load metered at double
+    alarms: []
+    saw: IT load B jumped from 110 to 220 kW in one second. No server was added, and the hot aisle did not move.
+    notes: Meter had been replaced and the ratio entered as 800:5 instead of 400:5.
+    fix: Corrected the ratio and marked the bad days in the history.
+
+  # --- Devices off the network
+  - id: INC-031
+    when: 2025-05-29
+    where: CRAH-2
+    cause: device_offline
+    title: CRAH-2 dropping off BACnet every few minutes
+    alarms: [CRAH-2.LOST, CTRL.SAFE_STATE, CTRL.FAILOVER]
+    saw: All CRAH-2 readings went stale together and came back, again and again. CRAH-1 kept jumping to full cover.
+    notes: Air could be felt blowing the whole time, so the unit itself never stopped. A bent pin in the network plug.
+    fix: New patch lead. Watched it for a day with no gaps.
+  - id: INC-032
+    when: 2026-06-05
+    where: CRAH-1
+    cause: device_offline
+    title: CRAH-1 controller lost its address
+    alarms: [CRAH-1.LOST, CTRL.FAILOVER, CTRL.SAFE_STATE]
+    saw: Every value from CRAH-1 missing. Zone A stayed cool because the unit carried on with its last commands and CRAH-2 sped up.
+    notes: Someone had given a laptop the same IP address.
+    fix: Moved the laptop, reserved the address range for equipment.
+  - id: INC-033
+    when: 2025-09-27
+    where: HALL
+    cause: device_offline
+    title: Hall sensors gone after a switch lost power
+    alarms: [HALL.LOST, CTRL.SAFE_STATE]
+    saw: Both aisles and the outdoor sensor blank. Controller sent the fans to full speed as a precaution, and it got cold in there.
+    notes: The small switch in the ceiling was fed from a lighting circuit that had been turned off.
+    fix: Moved the switch to a UPS outlet.
+  - id: INC-034
+    when: 2026-02-14
+    where: METERS
+    cause: device_offline
+    title: Modbus gateway for the power meters hung
+    alarms: [METERS.LOST]
+    saw: All kW figures blank at once. Cooling unaffected.
+    notes: Gateway answered ping but not Modbus. Too many clients had been polling it.
+    fix: Rebooted it and cut the number of clients to two.
+  - id: INC-035
+    when: 2025-12-18
+    where: CH-1
+    cause: device_offline
+    title: No communication with the chiller
+    alarms: [CH-1.LOST]
+    saw: Chiller page empty, but water flow and supply air stayed right where they should be, so it was plainly still making cold water.
+    notes: Interface card had lost its power supply. The chiller's own panel worked fine.
+    fix: Replaced the card's fuse and power supply.
+
+  # --- Control loops
+  - id: INC-036
+    when: 2025-11-20
+    where: CRAH-2
+    cause: controls_unstable
+    title: CRAH-2 valve hunting after a tuning change
+    alarms: []
+    saw: Valve swung between 20 and 80% every four minutes, supply air between 61 and 69 °F, and pump speed followed it.
+    notes: Gain had been tripled the week before to fix a slow start. Hardware all good.
+    fix: Restored the old gain and lengthened the integral time. Flat within 20 minutes.
+  - id: INC-037
+    when: 2026-04-23
+    where: CRAH-1
+    cause: controls_unstable
+    title: Two CRAHs fighting each other
+    alarms: []
+    saw: CRAH-1 and CRAH-2 fans took turns speeding up and slowing down, with a period of about six minutes. Both aisles rolled up and down by 3 °F.
+    notes: Each fan answered to air that the other one also moved. Seen only at low load.
+    fix: Slowed one loop to a third of the other's speed.
+
+  # --- Overrides
+  - id: INC-038
+    when: 2025-08-21
+    where: CRAH-1
+    cause: operator_override
+    title: CRAH-1 valve left in hand after maintenance
+    alarms: [CRAH-1.SAT_OFF_SETPOINT]
+    saw: Valve sat at exactly 10% whatever the supply air did. Air came out at 79 °F.
+    notes: Priority 8 still held a manual value from the morning's work. The loop was asking for 70% and being ignored.
+    fix: Released the override. Added a daily list of anything held in hand.
+  - id: INC-039
+    when: 2026-01-30
+    where: CHWP-1
+    cause: operator_override
+    title: Pump held at full speed by hand
+    alarms: []
+    saw: Pump at 100% day and night, valves nearly shut, pump power four times the usual night figure.
+    notes: Set manually during a leak test and forgotten for nine days.
+    fix: Handed it back to the controller. Night speed went down to 75%.
+
+  # --- Nothing broken
+  - id: INC-040
+    when: 2025-07-20
+    where: CH-1
+    cause: high_load_or_weather
+    title: Chiller flat out on the hottest day of the year
+    alarms: []
+    saw: Chiller power 40% above a normal July day. Every temperature on setpoint. 101 °F outdoors.
+    notes: Checked head pressure and approach, both right for that weather. Nothing to repair.
+    fix: None needed. Load came down after sunset.
+  - id: INC-041
+    when: 2026-05-13
+    where: HALL
+    cause: high_load_or_weather
+    title: Batch job pushed zone A close to its design load
+    alarms: []
+    saw: IT load A went from 90 to 185 kW at 22:00. CRAH-1 fan and valve opened up together and the cold aisle touched 74 °F before settling.
+    notes: The compute team had started a large job without telling anyone. All equipment did what it should.
+    fix: None needed. Big jobs are now announced in advance.

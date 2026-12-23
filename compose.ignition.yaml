@@ -1,0 +1,39 @@
+# Adds the official Ignition gateway (trial mode) next to the plant:
+#
+#   python3 tools/ignition.py up
+#
+# That runs `docker compose -f compose.yaml -f compose.ignition.yaml up -d` and,
+# the first time, adds the connection to the controller. The gateway joins only the `control` network, so it can reach the controller over
+# OPC UA but not the BACnet or Modbus devices.
+
+services:
+  ignition:
+    image: inductiveautomation/ignition:8.3.11
+    restart: unless-stopped
+    environment:
+      # "Y" means you accept https://inductiveautomation.com/ignition/license
+      ACCEPT_IGNITION_EULA: ${ACCEPT_IGNITION_EULA:-N}
+      GATEWAY_ADMIN_USERNAME: admin
+      GATEWAY_ADMIN_PASSWORD: ${IGNITION_ADMIN_PASSWORD:?set IGNITION_ADMIN_PASSWORD in .env}
+      IGNITION_EDITION: standard
+      DISABLE_QUICKSTART: "true"
+      TZ: ${TZ:-UTC}
+      # Only what the lab uses. No BACnet or Modbus driver: Ignition talks to
+      # the controller, never around it.
+      GATEWAY_MODULES_ENABLED: >-
+        com.inductiveautomation.opcua,com.inductiveautomation.perspective,com.inductiveautomation.historian,com.inductiveautomation.symbol-factory
+    # -m: Java memory in MB. The historian would otherwise take 10% of the PC's memory.
+    command: >
+      -n cooling-lab
+      -a 127.0.0.1 -h ${IGNITION_PORT:-8088} -s 8043
+      -m 1024
+      --
+      wrapper.java.initmemory=256
+      -Dhistorian.questdb.ramUsageLimitBytes=268435456
+    mem_limit: 2g
+    ports: ["127.0.0.1:${IGNITION_PORT:-8088}:8088"]
+    volumes: [ignition-data:/usr/local/bin/ignition/data]
+    networks: [control]
+
+volumes:
+  ignition-data: {}

@@ -1,0 +1,208 @@
+# The one list of alarm rules. The site server checks them once a second.
+#
+# for_each : makes one copy of the rule per name. {} is replaced by the name.
+#            To cover a new unit, add its name here.
+# check    : high       point is above limit
+#            low        point is below limit
+#            mismatch   point is more than limit away from other
+#            is         point equals value
+#            frozen     point has kept exactly the same value. Only for sensors
+#                       with natural jitter: a valve or fan may rightly sit still.
+#            lost       any point starting with `point` is stale or bad
+# deadband : how far back past the limit it must come before the alarm clears
+# delay    : seconds the problem must last before the alarm is raised
+# when     : only check while these points are true, or above the number given
+#
+# If a reading a rule needs is stale or bad, the rule holds still: it can't
+# raise, and it can't clear. The `lost` rules report the missing data itself.
+
+rules:
+  # --- The hall. 80.6 F and 89.6 F are 27 C and 32 C.
+  - for_each: [A, B]
+    id: HALL.{}_CAT_HIHI
+    description: Zone {} cold aisle critically hot
+    severity: critical
+    check: high
+    point: HALL.{}_CAT
+    limit: 89.6
+    deadband: 1.0
+    delay: 5
+  - for_each: [A, B]
+    id: HALL.{}_CAT_HI
+    description: Zone {} cold aisle too warm
+    severity: warning
+    check: high
+    point: HALL.{}_CAT
+    limit: 80.6
+    deadband: 1.0
+    delay: 30
+  - for_each: [A, B]
+    id: HALL.{}_CAT_LO
+    description: Zone {} cold aisle too cold, wasting energy
+    severity: warning
+    check: low
+    point: HALL.{}_CAT
+    limit: 64.4
+    deadband: 1.0
+    delay: 300
+
+  # --- Air handlers
+  - for_each: [CRAH-1, CRAH-2]
+    id: "{}.FAN_FAIL"
+    description: "{} fan is told to run but is stopped"
+    severity: critical
+    check: is
+    point: "{}.SF_STS"
+    value: false
+    delay: 10
+    when: {"{}.EN": true, "{}.SF_CMD": 10}
+  - for_each: [CRAH-1, CRAH-2]
+    id: "{}.FAN_MISMATCH"
+    description: "{} fan speed does not follow its command"
+    severity: warning
+    check: mismatch
+    point: "{}.SF_FBK"
+    other: "{}.SF_CMD"
+    limit: 10
+    deadband: 3
+    delay: 60  # the drive needs 50 s from stopped to full speed
+    when: {"{}.EN": true}
+  - for_each: [CRAH-1, CRAH-2]
+    id: "{}.VALVE_MISMATCH"
+    description: "{} water valve does not follow its command"
+    severity: warning
+    check: mismatch
+    point: "{}.CHWV_FBK"
+    other: "{}.CHWV_CMD"
+    limit: 10
+    deadband: 3
+    delay: 100  # the valve needs 85 s from shut to open
+  - for_each: [CRAH-1, CRAH-2]
+    id: "{}.SAT_OFF_SETPOINT"
+    description: "{} supply air is far from its setpoint"
+    severity: warning
+    check: mismatch
+    point: "{}.SAT"
+    other: CTRL.SAT_SP
+    limit: 5
+    deadband: 1
+    delay: 300
+    when: {"{}.SF_STS": true}
+  - for_each: [CRAH-1, CRAH-2]
+    id: "{}.FILTER_DIRTY"
+    description: "{} filter pressure drop is high"
+    severity: warning
+    check: high
+    point: "{}.FLT_DP"
+    limit: 0.8  # a clean filter reads 0.5 at full fan speed
+    deadband: 0.05
+    delay: 60
+
+  # --- Water side
+  - id: CH-1.FAIL
+    description: Chiller is told to run but is stopped
+    severity: critical
+    check: is
+    point: CH-1.STS
+    value: false
+    delay: 10
+    when: {CH-1.EN: true}
+  - id: CH-1.CHWS_OFF_SETPOINT
+    description: Chilled water is far from its setpoint
+    severity: warning
+    check: mismatch
+    point: CH-1.CHWS_T
+    other: CH-1.CHWS_SP
+    limit: 4
+    deadband: 1
+    delay: 300
+    when: {CH-1.STS: true}
+  - id: CHWP-1.FAIL
+    description: Pump is told to run but is stopped
+    severity: critical
+    check: is
+    point: CHWP-1.STS
+    value: false
+    delay: 10
+    when: {CHWP-1.SPD_CMD: 10}
+  - id: CHWP-1.SPEED_MISMATCH
+    description: Pump speed does not follow its command
+    severity: warning
+    check: mismatch
+    point: CHWP-1.SPD_FBK
+    other: CHWP-1.SPD_CMD
+    limit: 10
+    deadband: 3
+    delay: 60  # the drive needs 50 s from stopped to full speed
+  - id: CHWP-1.FLOW_LO
+    description: Chilled water flow is close to the chiller's 40 GPM minimum
+    severity: warning
+    check: low
+    point: CHWP-1.FLOW
+    limit: 45
+    deadband: 5
+    delay: 10
+    when: {CHWP-1.STS: true}
+
+  - id: CTRL.NO_WATER_FLOW  # the controller also turns the chiller's enable off, so CH-1.FAIL stays quiet
+    description: Too little chilled water flow, so the chiller is held off
+    severity: critical
+    check: is
+    point: CTRL.FLOW_OK
+    value: false
+    delay: 20  # after a restart, the controller itself wants 15 s of proven flow
+  - id: CTRL.FAILOVER
+    description: One CRAH has stopped and the other is covering both zones
+    severity: warning
+    check: is
+    point: CTRL.FAILOVER
+    value: true
+    delay: 5
+
+  # --- Frozen sensors. In normal running these change about every second. The
+  # longest pause seen in 18 minutes was 14 s, and that was across an outage.
+  - for_each: [CRAH-1.SAT, CRAH-1.RAT, CRAH-1.FLT_DP, CRAH-2.SAT, CRAH-2.RAT, CRAH-2.FLT_DP,
+               CH-1.CHWS_T, CH-1.CHWR_T, CHWP-1.FLOW,
+               HALL.A_CAT, HALL.A_HAT, HALL.B_CAT, HALL.B_HAT, HALL.OAT]
+    id: "{}_FROZEN"
+    description: "{} reading has stopped changing, so the sensor may be stuck"
+    severity: warning
+    check: frozen
+    point: "{}"
+    delay: 120
+
+  # --- Lost data. After the site server starts, data gets 30 s to arrive the
+  # first time. From then on, the delays below count.
+  - for_each: [CRAH-1, CRAH-2, CH-1, CHWP-1, HALL]
+    id: "{}.LOST"
+    description: "{} readings are missing or faulty"
+    severity: critical
+    check: lost
+    point: "{}."
+    delay: 5
+  - id: METERS.LOST
+    description: Power meter readings are missing or faulty
+    severity: warning
+    check: lost
+    point: METERS.
+    delay: 5
+  - id: CTRL.SAFE_STATE
+    description: Controller lost a sensor and forced cooling to a safe setting
+    severity: warning
+    check: is
+    point: CTRL.SAFE
+    value: true
+    delay: 5
+  - id: CTRL.LOST
+    description: Site server can't read the controller
+    severity: critical
+    check: lost
+    point: CTRL.
+    delay: 5
+  - id: SITE.NOT_RECORDING
+    description: History is not being saved (the database is unreachable)
+    severity: warning
+    check: is
+    point: SITE.RECORDING  # made by the site server itself
+    value: false
+    delay: 30  # a new database needs a while for its first start

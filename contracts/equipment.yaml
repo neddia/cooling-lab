@@ -1,0 +1,75 @@
+# How the equipment is connected, and its design figures. The kind of facts a
+# site keeps in its drawings and commissioning report. The AI troubleshooter
+# reads this. It says how things work, never how they fail in this lab.
+
+rules_of_thumb:
+  - "Air heat: BTU/hr = 1.08 x CFM x temperature change in F. Water heat: BTU/hr = 500 x GPM x temperature change in F. 1 kW is 3412 BTU/hr."
+  - Fan and pump power follow the cube of speed. Airflow and water flow follow speed.
+  - A control loop hides a problem in the reading it controls. Look at how hard its output works to keep that reading on setpoint.
+  - CRAH-1 and CRAH-2 are identical, but each follows the load of its own zone.
+
+equipment:
+  CRAH-1:
+    is: Computer room air handler. A fan pushes return air through a filter and over a chilled water coil.
+    gets: [chilled water from CHWP-1, return air that is 70% from the zone A hot aisle and 30% from zone B]
+    feeds: [70% of its air to the zone A cold aisle, 30% to zone B]
+    controlled_by:
+      - Fan speed CRAH-1.SF_CMD holds HALL.A_CAT at CTRL.CAT_SP
+      - Water valve CRAH-1.CHWV_CMD holds CRAH-1.SAT at CTRL.SAT_SP
+    design:
+      - 35,000 CFM at 100% fan speed with a clean filter
+      - A clean filter drops 0.5 inH2O at 35,000 CFM. The drop follows the square of airflow.
+      - Fan power is 15 kW at 100% speed, on METERS.CRAH1_KW
+      - The valve is equal-percentage, so most of its flow comes in the last part of its travel. Its actuator reports the position.
+  CRAH-2:
+    is: Computer room air handler, identical to CRAH-1
+    gets: [chilled water from CHWP-1, return air that is 70% from the zone B hot aisle and 30% from zone A]
+    feeds: [70% of its air to the zone B cold aisle, 30% to zone A]
+    controlled_by:
+      - Fan speed CRAH-2.SF_CMD holds HALL.B_CAT at CTRL.CAT_SP
+      - Water valve CRAH-2.CHWV_CMD holds CRAH-2.SAT at CTRL.SAT_SP
+    design:
+      - The same figures as CRAH-1. Its fan power is on METERS.CRAH2_KW.
+  CHWP-1:
+    is: The only chilled water pump
+    gets: [water from the chiller]
+    feeds: [the coils of CRAH-1 and CRAH-2 in parallel, then back to the chiller]
+    controlled_by:
+      - Speed CHWP-1.SPD_CMD keeps the more open of the two CRAH valves at CTRL.VALVE_SP. It never goes below 75%.
+    design:
+      - At 100% speed, 205 GPM with one valve wide open and 330 GPM with both
+      - CHWP-1.FLOW is the total flow. The flow through each CRAH is not measured.
+      - 5.5 kW at 100% speed, on METERS.PUMP_KW
+  CH-1:
+    is: The only chiller, air-cooled, 150 tons (527 kW at 95 F outdoors)
+    gets: [warm water back from both CRAH coils, outdoor air for its condenser]
+    feeds: [chilled water to CHWP-1]
+    controlled_by:
+      - The controller switches it on while a CRAH wants water and flow is proven. Its own controls hold CH-1.CHWS_T at CH-1.CHWS_SP.
+    design:
+      - Needs at least 40 GPM
+      - Uses more power per unit of cooling on hot days, on METERS.CH1_KW
+  HALL:
+    is: Two server zones, A and B, each with a cold aisle and a hot aisle, and an outdoor sensor
+    gets: [supply air from both CRAHs into the cold aisles]
+    feeds: [hot aisle air back to the CRAHs]
+    controlled_by: [the CRAH fans, one zone each]
+    design:
+      - Servers pull about 158 CFM for each kW, which warms the air by about 20 F
+      - The cold aisle is a mix of supply air and the little hot air that gets around the racks, normally about 3%
+      - If the CRAHs deliver less air than the servers pull, hot air fills the gap
+  METERS:
+    is: Power meters behind one Modbus gateway
+    gets: [readings from the chiller, both CRAH fans, the pump, and the IT load of each zone]
+    feeds: [the controller]
+    controlled_by: []
+    design: []
+  CTRL:
+    is: The controller. It reads every device once a second and runs all the loops and interlocks.
+    gets: [every reading]
+    feeds: [every command]
+    controlled_by: []
+    design:
+      - If one CRAH stops, the other takes over both zones (CTRL.FAILOVER)
+      - Fan not running, its valve is shut. No water flow, the chiller is switched off.
+      - If a reading is lost, what depends on it goes to a safe setting, usually full cooling (CTRL.SAFE)

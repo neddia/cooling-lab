@@ -1,0 +1,108 @@
+# The one list of points. Every service reads this file, so a point has the
+# same name in BACnet, in OPC UA and on the screen.
+#
+# id     : <EQUIPMENT>.<POINT>  = BACnet object name = OPC UA node id = screen key
+# object : BACnet object type and instance
+# units  : BACnet engineering units (see UNITS in services/common/points.py)
+#
+# Outputs (analog-output, binary-output) have a 16-level priority array.
+# `default` is the relinquish default: the value used when all 16 are empty.
+# `flag: true` marks an on/off value made by the controller.
+#
+# Devices speak BACnet/IP unless they say `protocol: modbus`. A Modbus point has
+#   meter    : Modbus unit id, one per meter behind the gateway
+#   register : first input register. Every reading is a 32-bit float (2 registers,
+#              high word first).
+
+devices:
+  CRAH-1:
+    instance: 1001
+    description: Computer room air handler 1, mostly serves zone A
+    points:
+      - {id: CRAH-1.SAT,    object: "analog-input,1",  units: degF,    description: Supply air temperature,     noise: 0.10}
+      - {id: CRAH-1.RAT,    object: "analog-input,2",  units: degF,    description: Return air temperature,     noise: 0.10}
+      - {id: CRAH-1.SF_FBK, object: "analog-input,3",  units: percent, description: Supply fan speed feedback,  noise: 0.10}
+      - {id: CRAH-1.CHWV_FBK, object: "analog-input,4", units: percent, description: Chilled water valve position feedback, noise: 0.10}
+      - {id: CRAH-1.FLT_DP, object: "analog-input,5",  units: inH2O,   description: Filter pressure drop,       noise: 0.005, cov: 0.02}
+      - {id: CRAH-1.SF_STS, object: "binary-input,1",  description: Supply fan running status}
+      - {id: CRAH-1.SF_CMD, object: "analog-output,1", units: percent, description: Supply fan speed command,   default: 50}
+      - {id: CRAH-1.CHWV_CMD, object: "analog-output,2", units: percent, description: Chilled water valve command, default: 45}
+      - {id: CRAH-1.EN,     object: "binary-output,1", description: Unit enable, default: active}
+
+  CRAH-2:
+    instance: 1002
+    description: Computer room air handler 2, mostly serves zone B
+    points:
+      - {id: CRAH-2.SAT,    object: "analog-input,1",  units: degF,    description: Supply air temperature,     noise: 0.10}
+      - {id: CRAH-2.RAT,    object: "analog-input,2",  units: degF,    description: Return air temperature,     noise: 0.10}
+      - {id: CRAH-2.SF_FBK, object: "analog-input,3",  units: percent, description: Supply fan speed feedback,  noise: 0.10}
+      - {id: CRAH-2.CHWV_FBK, object: "analog-input,4", units: percent, description: Chilled water valve position feedback, noise: 0.10}
+      - {id: CRAH-2.FLT_DP, object: "analog-input,5",  units: inH2O,   description: Filter pressure drop,       noise: 0.005, cov: 0.02}
+      - {id: CRAH-2.SF_STS, object: "binary-input,1",  description: Supply fan running status}
+      - {id: CRAH-2.SF_CMD, object: "analog-output,1", units: percent, description: Supply fan speed command,   default: 50}
+      - {id: CRAH-2.CHWV_CMD, object: "analog-output,2", units: percent, description: Chilled water valve command, default: 45}
+      - {id: CRAH-2.EN,     object: "binary-output,1", description: Unit enable, default: active}
+
+  CH-1:
+    instance: 1010
+    description: Air-cooled chiller, 150 tons
+    points:
+      - {id: CH-1.CHWS_T,  object: "analog-input,1",  units: degF,    description: Chilled water supply temperature (leaving the chiller), noise: 0.05}
+      - {id: CH-1.CHWR_T,  object: "analog-input,2",  units: degF,    description: Chilled water return temperature (entering the chiller), noise: 0.05}
+      - {id: CH-1.LOAD,    object: "analog-input,3",  units: percent, description: Share of full cooling capacity in use, noise: 0.20, cov: 1.0}
+      - {id: CH-1.STS,     object: "binary-input,1",  description: Chiller running status}
+      - {id: CH-1.CHWS_SP, object: "analog-output,1", units: degF,    description: Chilled water supply temperature setpoint, default: 55}
+      - {id: CH-1.EN,      object: "binary-output,1", description: Chiller enable, default: active}
+
+  CHWP-1:
+    instance: 1020
+    description: Chilled water pump
+    points:
+      - {id: CHWP-1.SPD_FBK, object: "analog-input,1",  units: percent, description: Pump speed feedback, noise: 0.10}
+      - {id: CHWP-1.FLOW,    object: "analog-input,2",  units: gpm,     description: Chilled water flow,  noise: 1.0, cov: 3.0}
+      - {id: CHWP-1.STS,     object: "binary-input,1",  description: Pump running status}
+      - {id: CHWP-1.SPD_CMD, object: "analog-output,1", units: percent, description: Pump speed command, default: 100}
+
+  HALL:
+    instance: 1100
+    description: Data hall and outdoor temperature sensors
+    points:
+      - {id: HALL.A_CAT, object: "analog-input,1", units: degF, description: Zone A cold aisle temperature, noise: 0.10}
+      - {id: HALL.A_HAT, object: "analog-input,2", units: degF, description: Zone A hot aisle temperature,  noise: 0.10}
+      - {id: HALL.B_CAT, object: "analog-input,3", units: degF, description: Zone B cold aisle temperature, noise: 0.10}
+      - {id: HALL.B_HAT, object: "analog-input,4", units: degF, description: Zone B hot aisle temperature,  noise: 0.10}
+      - {id: HALL.OAT,   object: "analog-input,5", units: degF, description: Outdoor air temperature,       noise: 0.10}
+
+  METERS:
+    protocol: modbus
+    description: Power meters behind one Modbus TCP gateway
+    points:
+      - {id: METERS.CH1_KW,   meter: 1, register: 0, units: kW, description: Chiller power,       noise: 0.20}
+      - {id: METERS.CRAH1_KW, meter: 2, register: 0, units: kW, description: CRAH-1 fan power,    noise: 0.02}
+      - {id: METERS.CRAH2_KW, meter: 3, register: 0, units: kW, description: CRAH-2 fan power,    noise: 0.02}
+      - {id: METERS.PUMP_KW,  meter: 4, register: 0, units: kW, description: Chilled water pump power, noise: 0.01}
+      - {id: METERS.IT_A_KW,  meter: 5, register: 0, units: kW, description: Zone A IT load,      noise: 0.30}
+      - {id: METERS.IT_B_KW,  meter: 6, register: 0, units: kW, description: Zone B IT load,      noise: 0.30}
+
+# Values the controller itself makes. They exist in OPC UA, not in BACnet.
+controller:
+  - {id: CTRL.CAT_SP,    units: degF,    description: Cold aisle temperature setpoint (both zones)}
+  - {id: CTRL.SAT_SP,    units: degF,    description: Supply air temperature setpoint (both CRAHs)}
+  - {id: CTRL.CRAH1_SF_OUT,   units: percent, description: CRAH-1 fan speed the control loop is asking for}
+  - {id: CTRL.CRAH1_CHWV_OUT, units: percent, description: CRAH-1 valve position the control loop is asking for}
+  - {id: CTRL.CRAH2_SF_OUT,   units: percent, description: CRAH-2 fan speed the control loop is asking for}
+  - {id: CTRL.CRAH2_CHWV_OUT, units: percent, description: CRAH-2 valve position the control loop is asking for}
+  - {id: CTRL.CHWS_SP,   units: degF,    description: Chilled water setpoint the controller sends to the chiller}
+  - {id: CTRL.VALVE_SP,  units: percent, description: How far open the pump keeps the hungriest valve}
+  - {id: CTRL.OPT_EN,    object: "binary-output,1", description: Optimizer enable (BACnet device 1000), default: inactive}
+  - {id: CTRL.OPT_ACTIVE, flag: true, description: "The optimizer is choosing the setpoints (off: normal controls)"}
+  - {id: CTRL.PUMP_OUT,  units: percent, description: Pump speed the control loop is asking for}
+  - {id: CTRL.CRAH1_OK,  flag: true, description: CRAH-1 fan is proven running}
+  - {id: CTRL.CRAH2_OK,  flag: true, description: CRAH-2 fan is proven running}
+  - {id: CTRL.FAILOVER,  flag: true, description: One CRAH has stopped and the other is covering both zones}
+  - {id: CTRL.FLOW_OK,   flag: true, description: Enough chilled water flow for the chiller to run}
+  - {id: CTRL.DEMAND,    flag: true, description: At least one CRAH wants chilled water}
+  - {id: CTRL.CHILLER_OUT, flag: true, description: The controller wants the chiller on}
+  - {id: CTRL.SAFE,      flag: true, description: "Safe state active (sensor data lost, so what depends on it goes to a safe setting)"}
+  - {id: CTRL.HEARTBEAT, description: Goes up by one every scan}
+  - {id: CTRL.SCAN_MS,   units: ms, description: Time the last scan took}

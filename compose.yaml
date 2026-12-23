@@ -1,0 +1,160 @@
+# The networks enforce the main rule: the screen can't reach the simulator.
+#
+#   physics : simulator + devices + fault panel
+#   field   : devices + controller + router   (BACnet network 100, and Modbus)
+#   access  : router + fault panel + your PC  (BACnet network 200, and the fault buttons)
+#   control : controller + site server        (OPC UA)
+#   data    : site server + database          (SQL)
+#   ask     : site server + troubleshooter + the internet  (read-only questions)
+
+x-python: &python
+  image: ${COMPOSE_PROJECT_NAME:-cooling-lab}/python
+  build: {context: ., target: python}
+  restart: unless-stopped
+  init: true
+
+services:
+  simulator:
+    <<: *python
+    command: uvicorn services.simulator.main:app --host 0.0.0.0 --port 9000 --log-level warning
+    networks: [physics]
+
+  crah-1:
+    <<: *python
+    command: python -m services.devices.main CRAH-1
+    environment: &device_env
+      PHYSICS_URL: http://simulator:9000
+      FIELD_NET: ${FIELD_NET:-10.77.1}
+    networks: [physics, field]
+
+  crah-2:
+    <<: *python
+    command: python -m services.devices.main CRAH-2
+    environment: *device_env
+    networks: [physics, field]
+
+  chiller:
+    <<: *python
+    command: python -m services.devices.main CH-1
+    environment: *device_env
+    networks: [physics, field]
+
+  pump:
+    <<: *python
+    command: python -m services.devices.main CHWP-1
+    environment: *device_env
+    networks: [physics, field]
+
+  # Speaks Modbus TCP, not BACnet
+  power-meters:
+    <<: *python
+    command: python -m services.devices.meters
+    environment: *device_env
+    networks: [physics, field]
+
+  hall-sensors:
+    <<: *python
+    command: python -m services.devices.main HALL
+    environment: *device_env
+    networks: [physics, field]
+
+  bacnet-router:
+    <<: *python
+    command: python -m services.devices.router
+    environment:
+      FIELD_NET: ${FIELD_NET:-10.77.1}
+      ACCESS_NET: ${ACCESS_NET:-10.77.2}
+    ports: ["127.0.0.1:${BACNET_PORT:-47809}:47808/udp"]
+    networks:
+      field: {}
+      access: {gw_priority: 1}  # the published port must arrive on this side
+
+  # The fault buttons. The browser calls it directly, so that the site server
+  # (basic and vector-based alerts) never learns what was broken.
+  fault-panel:
+    <<: *python
+    command: uvicorn services.devices.fault_panel:app --host 0.0.0.0 --port 8000 --log-level warning
+    environment:
+      PHYSICS_URL: http://simulator:9000
+      WEB_PORT: ${WEB_PORT:-8080}
+    ports: ["127.0.0.1:${FAULT_PORT:-8090}:8000"]
+    networks:
+      physics: {}
+      access: {gw_priority: 1}
+
+  controller:
+    <<: *python
+    command: python -m services.controller.main
+    environment:
+      FIELD_NET: ${FIELD_NET:-10.77.1}
+      METERS_HOST: power-meters
+    ports: ["127.0.0.1:${OPCUA_PORT:-4840}:4840"]
+    networks:
+      field: {}
+      control: {gw_priority: 1}
+
+  # Not started by `up`. Used by tools/override.sh.
+  override:
+    <<: *python
+    restart: "no"
+    profiles: [tools]
+    environment:
+      FIELD_NET: ${FIELD_NET:-10.77.1}
+    networks: [field]
+
+  site:
+    image: ${COMPOSE_PROJECT_NAME:-cooling-lab}/site
+    build: {context: ., target: site}
+    restart: unless-stopped
+    init: true
+    command: uvicorn services.site.main:app --host 0.0.0.0 --port 8000 --log-level warning
+    environment:
+      OPCUA_URL: opc.tcp://controller:4840/cooling-lab
+      FAULT_PORT: ${FAULT_PORT:-8090}  # only passed on, so the screen knows where the buttons go
+      ASK_PORT: ${ASK_PORT:-8070}  # the same, for the Ask tab
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.example}@db:5432/postgres
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8000"]
+    networks:
+      control: {gw_priority: 1}
+      data: {}
+      ask: {}
+
+  # The AI troubleshooter. It reads the site server and nothing else in the lab.
+  # The browser calls it directly.
+  troubleshooter:
+    <<: *python
+    command: uvicorn services.troubleshooter.main:app --host 0.0.0.0 --port 8000 --log-level warning
+    environment:
+      SITE_URL: http://site:8000
+      WEB_PORT: ${WEB_PORT:-8080}
+      ASK_WITH: ${ASK_WITH:-claude-code}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ASK_MODEL: ${ASK_MODEL:-}
+      ASK_DAILY_USD: ${ASK_DAILY_USD:-1.00}
+    ports: ["127.0.0.1:${ASK_PORT:-8070}:8000"]
+    networks: [ask]
+
+  # PostgreSQL with TimescaleDB, and pgvector for the vector-based alerts. No port is opened on
+  # your PC. For a SQL prompt: docker compose exec db psql -U postgres
+  db:
+    image: timescale/timescaledb-ha:pg18.7-ts2.32.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env, see .env.example}
+      TS_TUNE_MEMORY: 1GB  # or it sizes itself to take a quarter of the whole PC
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes: ["db-data:/home/postgres/pgdata"]
+    networks: [data]
+
+networks:
+  physics: {internal: true}
+  field:
+    ipam: {config: [{subnet: "${FIELD_NET:-10.77.1}.0/24"}]}
+  access:
+    ipam: {config: [{subnet: "${ACCESS_NET:-10.77.2}.0/24"}]}
+  control: {}
+  data: {internal: true}
+  ask: {}
+
+volumes:
+  db-data: {}
